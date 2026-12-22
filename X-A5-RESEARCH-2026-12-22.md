@@ -48,11 +48,20 @@ Decompilation of `section_01` (`FUN_00006538`) shows a `@DFI` loader that reads 
 
 ## PTP debug commands and next step
 
-Public Fuji reverse-engineering notes mention vendor debug opcodes `0x9028` (ReadMemory), `0x9029` (WriteMemory), and `0x902A` (ExecCode) for patched/debug firmware. `0x9029`/`0x902A` were not used or implemented here. The stock X-A5 has not been shown to accept `0x9028`; it is worth checking with a strictly read-only diagnostic request, but no device test has been performed yet.
+Public Fuji reverse-engineering notes mention vendor debug opcodes `0x9028` (ReadMemory), `0x9029` (WriteMemory), and `0x902A` (ExecCode) for patched/debug firmware. `0x9029`/`0x902A` were not used or implemented here.
+
+A read-only diagnostic APK (Fuji ReadTest 0.1.1) was tested on the camera on 2026-12-22 (Xiaomi 2312CRAD3C, API 33, Wi-Fi connection):
+
+- `connect rc=0`, camera `X-A5`, state `11`, remote `0x20003`, `startLiveview rc=0`, state `6`;
+- `0x902B` capabilities returned 360 bytes; `D212` returned 134 bytes;
+- `0x9028` ReadMemory at `0xC0000000`, length 64 returned `rc=-8197` = PTP response `-0x2005` (Operation Not Supported);
+- the package stopped after the first error and disconnect was clean; no hang or camera reset was required.
+
+Conclusion: the stock X-A5 does not expose `0x9028` ReadMemory over Wi-Fi PTP/IP. This rules out a software RAM dump through that command; a RAM dump would require hardware access, USB debugging, or a patched debug firmware, none of which are available for this camera yet.
 
 Suggested next steps:
 
-1. Test read-only PTP `0x9028` on the camera; do not send `0x9029` or `0x902A` on a stock camera.
-2. If ReadMemory works, dump known RAM regions and locate the PTP dispatcher in memory.
-3. Otherwise, continue static analysis of real Thumb-2 call graph and descriptor tables.
+1. `0x9028` is closed on the stock camera; do not send `0x9029` or `0x902A` on it.
+2. Continue static analysis of the real Thumb-2 call graph and descriptor tables.
+3. A RAM dump now requires hardware access, USB debugging, or patched debug firmware, none of which is available yet.
 4. Before any firmware write: only with a second camera or a verified recovery method.
